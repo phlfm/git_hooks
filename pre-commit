@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# This script acts as a git hook for pre-commits (called before the user writes a commit message)
+# The commit atempt fails if the script exits with any code other than 0.
+#
+# The script looks for "nocommit" in staged additions and fails if found.
+#
+
+# Save pre-commit parent directory to a variable
+PATH_SCRIPT_PARENT=$( dirname -- "$0"; )
+
+#
+# To prevent debug code or api keys, etc from being accidentally committed,
+# simply add a comment near your code containing the uncommitable tag and
+# this script will abort the commit.
+#
+UNCOMMITABLE_TAG="nocommit"
+# 1. git diff
+#    -U0 do not show any context lines
+#    --cached only diff what has been staged
+# 2. filter lines beggining with + (only check inclusion lines)
+# 3. search for the uncommitable_tag in filtered lines
+git diff -U0 --cached \
+    | grep '^[+]' \
+    | grep $UNCOMMITABLE_TAG >/dev/null 2>&1
+# Check the return code. Return code "1" means "no matches".
+if [ $? -ne 1 ];
+then
+    echo "Trying to commit an uncommitable tag."
+    echo "Unstage any $UNCOMMITABLE_TAG tags and try again."
+    exit 1
+fi
+
+exit $?
+
